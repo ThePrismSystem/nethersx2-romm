@@ -100,4 +100,9 @@ public final class RomM {
     public static void onGameMenu(Activity activity, Menu menu, GameListEntry game) {
         if (part != null) part.onGameMenu(activity, menu, game);
     }
+
+    /** Called by NativeLibrary on the emulator's thread. */
+    public static void onGameRunning() {
+        if (part != null) part.onGameRunning();
+    }
 }

@@ -2,8 +2,8 @@
 """Add RomM to a NetherSX2 APK: stream the PS2 games of a RomM server and sync their saves.
 
 Most of the code is an APK of its own (romm/part), which goes into the assets. The app gets a few
-classes that load it (romm/loader), an entry for RomM in its menu, and one call where the menu of a
-game opens. Build both first:
+classes that load it (romm/loader), an entry for RomM in its menu, and two calls: where the menu of a
+game opens and where a game has started. Build both first:
 
   romm/RomM-On-Demand/android/build-libromm.sh arm64-v8a romm/sdk
   (cd romm && ./gradlew :part:assembleRelease :loader:dex)
@@ -160,10 +160,19 @@ def patch_main_activity(text: str) -> str:
     return text[: found[0].start()] + body + text[found[0].end() :]
 
 
+def patch_native_library(text: str) -> str:
+    """The emulator calls onVMStarted, which is empty in the app."""
+    start = ".method public static onVMStarted()V\n    .locals 0\n"
+    call = f"\n    invoke-static {{}}, L{LOADER.replace('.', '/')}/RomM;->onGameRunning()V\n"
+    return replace_once(text, start, start + call, "The start of a game")
+
+
 def patch_decoded_dir(decoded: Path, part: Path, release: int) -> None:
     patch_text(decoded / "AndroidManifest.xml", patch_manifest)
     patch_text(decoded / "apktool.yml", lambda text: patch_apktool_yml(text, release))
-    patch_text(find_smali_root(decoded) / PKG.replace(".", "/") / "MainActivity.smali", patch_main_activity)
+    classes = find_smali_root(decoded) / PKG.replace(".", "/")
+    patch_text(classes / "MainActivity.smali", patch_main_activity)
+    patch_text(classes / "NativeLibrary.smali", patch_native_library)
     settings = '<group android:id="@id/settings">'
     patch_text(
         decoded / "res/menu/menu_main_navigation.xml",

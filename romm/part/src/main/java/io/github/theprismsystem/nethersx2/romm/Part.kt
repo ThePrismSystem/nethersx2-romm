@@ -11,6 +11,7 @@ import android.view.Menu
 import io.github.theprismsystem.nethersx2.loader.RomM
 import io.github.theprismsystem.nethersx2.loader.RomMPart
 import io.github.theprismsystem.romm.RomMManager
+import io.github.theprismsystem.romm.RomMNative
 import io.github.theprismsystem.romm.sync.RomMSaveSync
 import io.github.theprismsystem.romm.ui.RomMPlayActivity
 import io.github.theprismsystem.romm.ui.RomMSavesActivity
@@ -54,4 +55,7 @@ class Part : RomMPart {
             true
         }
     }
+
+    /** The loading bar goes once the game no longer waits for its data. */
+    override fun onGameRunning() = RomMNative.frameShown()
 }
