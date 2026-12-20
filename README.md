@@ -1,3 +1,23 @@
+# This fork: NetherSX2 RomM
+
+This fork adds a patch that connects NetherSX2 to [RomM](https://github.com/rommapp/romm). Sign in to your RomM server with "RomM" in NetherSX2's menu, and the PS2 games in your RomM library show up beside the ones in your game folders. A game streams through [RomM-On-Demand](https://github.com/ThePrismSystem/RomM-On-Demand) while you play, so it starts before all of it has arrived.
+
+- It plays `.iso`, `.chd`, `.cso`, `.zso`, `.bin`, `.img`, `.mdf` and `.nrg` images. Zipped games in RomM don't show up.
+- What was downloaded stays in a cache, and the next start uses that.
+- A game that is both on the device and in RomM shows once, as the local copy.
+- Memory cards and save states sync with RomM, for games on the device too. NetherSX2 keeps all games on one memory card, so a game that is in RomM gets its own when you first start it. That card begins as a copy of the shared one, which keeps the saves you already have. RomM's save comes down before the game starts and the device's save goes up when you quit. When RomM has a save this device hasn't seen, you pick which one to play with; "RomM saves" in a game's menu opens the same choice at any time.
+- "Show RomM Streaming Stats" in the RomM settings shows the download speed and how much of the game is cached.
+
+NetherSX2 isn't open source, so there is no APK to download here. This builds one from NetherSX2's release 2.2n, which it downloads:
+
+```sh
+git clone --recurse-submodules https://github.com/ThePrismSystem/nethersx2-romm
+cd nethersx2-romm
+ANDROID_HOME=<your Android SDK> romm/build-apk.sh
+```
+
+The result installs beside NetherSX2 as its own app (`io.github.theprismsystem.nethersx2romm`) and needs Android 11. It also has what this repository added after that release: the current GameDB, cheats and controllers, the fix for Scarface's RetroAchievements, and the folder on the device's storage from `patch_root_storage.py`. NetherSX2 refuses to run under another app ID, so the patch turns that check off in its native library. `patch_ra_host.py` is left out because it needs classes that 2.2n doesn't have. Please don't report problems with this fork to NetherSX2.
+
 <p align="center">
   <img width="312" height="312" src="/.github/assets/logo_light.png">
 </p>
