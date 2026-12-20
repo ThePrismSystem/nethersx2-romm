@@ -1,0 +1,62 @@
+# Tests the RomM part and checks that it still goes into NetherSX2's release. The patched app isn't
+# kept: NetherSX2 isn't open source, so everyone builds their own with romm/build-apk.sh.
+name: RomM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: romm-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NDK_VERSION: 29.0.14206865
+  CMAKE_VERSION: 3.31.6
+
+jobs:
+  patch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install the Android NDK, CMake and Ninja
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses > /dev/null
+          "$sdkmanager" --install "ndk;$NDK_VERSION" "cmake;$CMAKE_VERSION" "build-tools;36.1.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache the engine's libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/romm-kit/vcpkg
+            ~/.cache/vcpkg/archives
+          key: deps-${{ hashFiles('romm/RomM-On-Demand/packaging/common/vcpkg-revision.txt', 'romm/RomM-On-Demand/android/build-libromm.sh') }}
+
+      - name: Build and patch
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -alias test -keyalg RSA -validity 1 \
+            -storepass test-key -keypass test-key -dname CN=test
+          KEYSTORE="$RUNNER_TEMP/test.jks" KEYSTORE_PASSWORD=test-key romm/build-apk.sh "$RUNNER_TEMP/NetherSX2-RomM.apk"
+
+      - name: Test RomM-On-Demand's Android kit
+        working-directory: romm
+        run: ./gradlew :romm-kit:testDebugUnitTest

@@ -1,0 +1,7 @@
+.cxx/
+.gradle/
+.kotlin/
+build/
+download/
+local.properties
+/sdk/
